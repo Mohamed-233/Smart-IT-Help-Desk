@@ -2,6 +2,21 @@
 
 A university IT help desk where the **ontology does the thinking**. A student reports a problem, and an OWL ontology built in Protégé, reasoned over by the HermiT reasoner, decides the ticket category, the support team that gets it and the suggested solution. None of this is hard-coded in the application.
 
+![Python](https://img.shields.io/badge/Flask-000000?logo=flask&logoColor=white) ![Java](https://img.shields.io/badge/Java-OWL%20API%20%2B%20HermiT-ED8B00?logo=openjdk&logoColor=white) ![Ontology](https://img.shields.io/badge/Ontology-Prot%C3%A9g%C3%A9-7B61FF) [![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+
+![Student dashboard with the Smart IT assistant robot, recent tickets, system status and ticket counters](docs/screenshots/dashboard.jpg)
+
+<table>
+<tr>
+<td><img src="docs/screenshots/tickets.jpg" alt="Ticket log: each ticket shows its ID, priority, inferred category and support team"></td>
+<td><img src="docs/screenshots/knowledge-base.jpg" alt="Knowledge base with troubleshooting guides filtered by category"></td>
+</tr>
+<tr>
+<td align="center"><sub>Each ticket's category and team are inferred by HermiT</sub></td>
+<td align="center"><sub>Knowledge base: guides students can follow on their own</sub></td>
+</tr>
+</table>
+
 ## Features
 
 - **Ticket lifecycle**: create a ticket and follow it from `Open` to `In Progress`, `Resolved` and `Closed`.
