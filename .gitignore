@@ -13,11 +13,10 @@ backend/.secret_key
 # Maven build output
 reasoner/target/
 
-# Editors, OS and tool leftovers
+# Editors, OS and backups
 .vscode/
 .idea/
-.github/modernize/
-reasoner/.github/
 .DS_Store
 Thumbs.db
 *.log
+*.bak

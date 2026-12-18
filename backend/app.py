@@ -60,54 +60,43 @@ ISSUE_TYPES = {
 }
 
 
-# These instructions are selected using the solution type inferred by HermiT.
-SOLUTION_DETAILS = {
-    "NetworkSolution": {
-        "summary": "Network troubleshooting",
-        "steps": [
-            "Check your internet connection.",
-            "Restart your Wi-Fi router or reconnect to the network.",
-            "Check the network adapter.",
-            "Contact the Network Team if the issue continues."
-        ]
-    },
-    "HardwareSolution": {
-        "summary": "Hardware troubleshooting",
-        "steps": [
-            "Check the device connections.",
-            "Restart your device.",
-            "Check whether the hardware is working correctly.",
-            "Contact the Hardware Team if the issue continues."
-        ]
-    },
-    "SoftwareSolution": {
-        "summary": "Software troubleshooting",
-        "steps": [
-            "Restart the application.",
-            "Check for available updates.",
-            "Try opening the application again.",
-            "Contact the Software Team if the issue continues."
-        ]
-    },
-    "AccountSolution": {
-        "summary": "Account troubleshooting",
-        "steps": [
-            "Check your username and password.",
-            "Try resetting your password.",
-            "Make sure your account is not locked.",
-            "Contact Account Support if the issue continues."
-        ]
-    },
-    "PlatformSolution": {
-        "summary": "University platform troubleshooting",
-        "steps": [
-            "Check your uploaded file.",
-            "Try submitting the assignment again.",
-            "Check your internet connection.",
-            "Contact Platform Support if the issue continues."
-        ]
-    }
+# The fix instructions are not written here. They live in the ontology: every Solution
+# individual has an rdfs:label, a solutionStep and a stepOrder, and every Issue individual
+# is linked to its solutions by resolvedBy. HermiT infers the ticket's solutions through
+# the property chain hasIssueType o resolvedBy -> suggestsSolution (see run_reasoner).
+
+DISPLAY_CATEGORY = {
+    "NetworkIssue": "Network",
+    "HardwareIssue": "Hardware",
+    "SoftwareIssue": "Software",
+    "AccountIssue": "Account",
+    "UniversityPlatformIssue": "University Platform"
 }
+
+
+_catalog = {"key": None, "issues": None}
+_catalog_lock = __import__("threading").Lock()
+
+
+def ontology_catalog():
+    """Every issue in the ontology with its solutions, as HermiT reads them (cached per file version)."""
+    compiled = REASONER_DIR / "target" / "classes" / "ReasonerBridge.class"
+    key = (ONTOLOGY_PATH.stat().st_mtime, compiled.stat().st_mtime if compiled.exists() else 0)
+    with _catalog_lock:
+        if _catalog["key"] != key:
+            issues = run_java("--catalog", "Catalog").get("issues", [])
+            labels = {v: k for k, v in ISSUE_TYPES.items()}
+            for issue in issues:
+                issue["issueType"] = labels.get(issue["issueClass"], "")
+                issue["category"] = DISPLAY_CATEGORY.get(issue["issueClass"], "")
+            _catalog.update(key=key, issues=issues)
+        return _catalog["issues"]
+
+
+def solution_from(reasoning):
+    """Summary and steps of a ticket, exactly as the reasoner returned them from the ontology."""
+    steps = [{"id": s["id"], "label": s["label"], "step": s["step"]} for s in reasoning.get("solutions", [])]
+    return reasoning.get("solutionTypeLabel") or None, steps
 
 
 # =========================
@@ -192,9 +181,15 @@ def init_db():
 # 4. Run Java HermiT Reasoner
 # =========================
 
-def run_reasoner(issue_type, ticket_id):
+def run_reasoner(issue_type, ticket_id, issue_id=""):
     if issue_type not in ISSUE_TYPES:
         return None
+
+    issue_class = ISSUE_TYPES[issue_type]
+    return run_java(issue_class, ticket_id, issue_id)
+
+
+def ensure_reasoner_built():
 
     if not MAVEN_CMD or not Path(MAVEN_CMD).exists():
         raise RuntimeError(
@@ -204,8 +199,6 @@ def run_reasoner(issue_type, ticket_id):
 
     if not ONTOLOGY_PATH.exists():
         raise RuntimeError("Ontology file was not found at: " + str(ONTOLOGY_PATH))
-
-    issue_class = ISSUE_TYPES[issue_type]
 
     # A copy without reasoner/target has no compiled Java class yet: build it once.
     compiled_class = REASONER_DIR / "target" / "classes" / "ReasonerBridge.class"
@@ -218,12 +211,18 @@ def run_reasoner(issue_type, ticket_id):
         if build.returncode != 0:
             raise RuntimeError("Compiling the reasoner failed: " + summarize_maven_failure(build))
 
+
+def run_java(issue_class, ticket_id, issue_id=""):
+    """Runs ReasonerBridge (OWL API + HermiT) and returns its JSON result."""
+    ensure_reasoner_built()
+    extra = (" " + issue_id) if issue_id else ""
+
     # Maven is a Windows .cmd file, so run it through cmd.exe.
     # The project working directory makes the relative ontology path valid.
     command = (
         f'"{MAVEN_CMD}" exec:java '
         f'"-Dexec.mainClass=ReasonerBridge" '
-        f'"-Dexec.args=../ontology/Smart_IT_Help_Desk.owl {issue_class} {ticket_id}"'
+        f'"-Dexec.args=../ontology/Smart_IT_Help_Desk.owl {issue_class} {ticket_id}{extra}"'
     )
 
     result = subprocess.run(
@@ -475,6 +474,7 @@ def create_ticket(user):
     issue_type = str(data.get("issueType", "")).strip()
     details = str(data.get("details", "")).strip()
     priority = str(data.get("priority", "Medium")).strip()
+    issue_id = str(data.get("issueId", "")).strip()
 
     if not title or not description:
         return jsonify({
@@ -495,17 +495,13 @@ def create_ticket(user):
         ticket_id = "NewTicket" + datetime.now().strftime("%Y%m%d%H%M%S%f")
 
         try:
-            reasoning = run_reasoner(issue_type, ticket_id)
+            # Only an issue the ontology lists for this category is passed on
+            known = {i["id"] for i in ontology_catalog() if i["issueType"] == issue_type}
+            reasoning = run_reasoner(issue_type, ticket_id, issue_id if issue_id in known else "")
 
             category = reasoning.get("category")
             department = reasoning.get("department")
-
-            solution_type = reasoning.get("solutionType")
-            solution = SOLUTION_DETAILS.get(solution_type)
-
-            if solution:
-                solution_summary = solution["summary"]
-                solution_steps = solution["steps"]
+            solution_summary, solution_steps = solution_from(reasoning)
 
         except Exception as error:
             # The ticket is still saved; it stays unclassified for a support agent.
@@ -578,7 +574,7 @@ def classify_ticket(user, ticket_id):
         app.logger.exception("Reasoner execution failed")
         return jsonify({"error": "Reasoner error: " + str(error)[:600]}), 500
 
-    solution = SOLUTION_DETAILS.get(reasoning.get("solutionType"), {})
+    summary, steps = solution_from(reasoning)
 
     with get_db() as db:
         db.execute("""
@@ -588,8 +584,8 @@ def classify_ticket(user, ticket_id):
         """, (
             reasoning.get("category"),
             reasoning.get("department"),
-            solution.get("summary"),
-            json.dumps(solution.get("steps", [])),
+            summary,
+            json.dumps(steps),
             ticket_id
         ))
         row = db.execute("SELECT * FROM tickets WHERE id = ?", (ticket_id,)).fetchone()
@@ -731,14 +727,97 @@ def clear_tickets(user):
 
 @app.route("/api/articles", methods=["GET"])
 def get_articles():
-    return jsonify({"articles": []})
+    """One article for every issue in the ontology; its steps are the issue's solutions."""
+    try:
+        issues = ontology_catalog()
+    except Exception:
+        app.logger.exception("Reading the ontology failed")
+        return jsonify({"articles": []})
+    return jsonify({"articles": [{
+        "category": i["category"],
+        "title": i["label"],
+        "summary": i["description"],
+        "steps": [s["step"] for s in i["solutions"]],
+        "owl": {"issue": i["id"], "solutions": [s["id"] for s in i["solutions"]]}
+    } for i in issues]})
 
+
+@app.route("/api/ontology/issues", methods=["GET"])
+def get_ontology_issues():
+    try:
+        return jsonify({"issues": ontology_catalog()})
+    except Exception as error:
+        app.logger.exception("Reading the ontology failed")
+        return jsonify({"issues": [], "error": str(error)[:300]}), 500
+
+
+
+# =========================
+# 11b. Cognitive layer (probability, distance, search, memory, decision)
+# =========================
+
+_engine = None
+_evaluation = None
+
+
+def get_engine():
+    global _engine
+    if _engine is None:
+        from cognitive.engine import Engine
+        _engine = Engine()
+    return _engine
+
+
+@app.route("/api/cognitive/analyze", methods=["POST"])
+@login_required()
+def cognitive_analyze(user):
+    data = request.get_json(silent=True) or {}
+    text = (str(data.get("title", "")) + " " + str(data.get("description", ""))).strip()
+    if not text:
+        return jsonify({"error": "Write a title or description first."}), 400
+    priority = data.get("priority", "Medium")
+    return jsonify(get_engine().analyze(text, priority if priority in ("Low", "Medium", "High", "Critical") else "Medium",
+                                        str(data.get("issueType", ""))))
+
+
+@app.route("/api/cognitive/evaluation", methods=["GET"])
+@login_required()
+def cognitive_evaluation(user):
+    global _evaluation
+    if _evaluation is None:
+        from cognitive.evaluate import run
+        _evaluation = run()
+    return jsonify(_evaluation)
+
+
+@app.route("/api/cognitive/feedback", methods=["POST"])
+@login_required()
+def cognitive_feedback(user):
+    data = request.get_json(silent=True) or {}
+    from cognitive.memory import ARTICLES
+    try:
+        index = int(data.get("article"))
+        assert 0 <= index < len(ARTICLES)
+    except (TypeError, ValueError, AssertionError):
+        return jsonify({"error": "Unknown article."}), 400
+    get_engine().memory.reinforce(index)
+    return jsonify({"ok": True, "title": ARTICLES[index][0]})
 
 # =========================
 # 12. Start Flask
 # =========================
 
 init_db()
+
+
+def _warm_catalog():
+    try:
+        ontology_catalog()
+    except Exception:
+        app.logger.exception("Reading the ontology failed")
+
+
+__import__("threading").Thread(target=_warm_catalog, daemon=True).start()
 
 if __name__ == "__main__":
     app.run(

@@ -1,85 +1,107 @@
-# Smart IT Help Desk
+<p align="center">
+  <img src="docs/screenshots/hero.jpg" alt="Smart IT Help Desk dashboard with the 3D assistant robot, and the Cognitive Lab" width="100%">
+</p>
 
-A university IT help desk where the **ontology does the thinking**. A student reports a problem, and an OWL ontology built in Protégé, reasoned over by the HermiT reasoner, decides the ticket category, the support team that gets it and the suggested solution. None of this is hard-coded in the application.
+<h1 align="center">Smart IT Help Desk</h1>
 
-![Flask](https://img.shields.io/badge/Flask-000000?logo=flask&logoColor=white) ![Java](https://img.shields.io/badge/Java-OWL%20API%20%2B%20HermiT-ED8B00?logo=openjdk&logoColor=white) ![Ontology](https://img.shields.io/badge/Ontology-Prot%C3%A9g%C3%A9-7B61FF) [![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+<p align="center">
+  <b>A university IT help desk that understands the problem before a human has to.</b><br>
+  An OWL ontology reasoned over by HermiT routes every ticket, and a from-scratch cognitive layer<br>
+  reads the student's own words, explains its probabilities and picks the next best action.
+</p>
 
-![Student dashboard with the Smart IT assistant robot, recent tickets, system status and ticket counters](docs/screenshots/dashboard.jpg)
+<p align="center">
+  <a href="https://github.com/Mohamed-233/Smart-IT-Help-Desk/actions/workflows/tests.yml"><img src="https://github.com/Mohamed-233/Smart-IT-Help-Desk/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+  <img src="https://img.shields.io/badge/Python-3.9+-3776AB?logo=python&logoColor=white" alt="Python 3.9+">
+  <img src="https://img.shields.io/badge/Flask-000000?logo=flask&logoColor=white" alt="Flask">
+  <img src="https://img.shields.io/badge/Java-OWL_API_+_HermiT-ED8B00?logo=openjdk&logoColor=white" alt="Java with OWL API and HermiT">
+  <img src="https://img.shields.io/badge/NumPy-013243?logo=numpy&logoColor=white" alt="NumPy">
+  <img src="https://img.shields.io/badge/Three.js-000000?logo=threedotjs&logoColor=white" alt="Three.js">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green" alt="License: MIT"></a>
+</p>
 
-<table>
-<tr>
-<td><img src="docs/screenshots/tickets.jpg" alt="Ticket log: each ticket shows its ID, priority, inferred category and support team"></td>
-<td><img src="docs/screenshots/knowledge-base.jpg" alt="Knowledge base with troubleshooting guides filtered by category"></td>
-</tr>
-<tr>
-<td align="center"><sub>Each ticket's category and team are inferred by HermiT</sub></td>
-<td align="center"><sub>Knowledge base: guides students can follow on their own</sub></td>
-</tr>
-</table>
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#results">Results</a> ·
+  <a href="#project-structure">Structure</a>
+</p>
+
+---
+
+## The problem
+
+Students open IT tickets in free text and often pick the wrong issue type, so tickets bounce between teams. Smart IT Help Desk combines two kinds of AI to fix that:
+
+- **Symbolic reasoning:** an ontology built in Protégé encodes the help desk's rules ("a ticket with a NetworkIssue is a NetworkTicket, handled by the NetworkTeam"). HermiT infers the category, team and solution for every ticket, so no routing rule is hard-coded.
+- **Cognitive triage:** Naive Bayes and kNN written from scratch with NumPy read the description itself, weigh the important words, search a troubleshooting graph, recall the most useful guides and decide under uncertainty, showing every calculation.
 
 ## Features
 
-- **Ticket lifecycle**: create a ticket and follow it from `Open` to `In Progress`, `Resolved` and `Closed`.
-- **Ontology-based classification**: category, department and solution type are inferred by HermiT from the rules in the `.owl` file.
-- **Two roles**: students see only their own tickets; support staff see every ticket, change statuses and reply.
-- **Comments**: a conversation thread on each ticket, labelled Student or Support.
-- **Knowledge base**: guides with search and category filters.
-- **Interface**: dark, animated single-page frontend with the Smart IT assistant robot, usable on mobile.
-- **Fails safely**: if the reasoner cannot run, the ticket is still saved and can be classified later with one click.
+| | |
+| --- | --- |
+| **Tickets** | Create, follow and close tickets from submission to solution, with search, filters and CSV export. |
+| **Ontology routing** | Each new ticket is added to the OWL ontology as a fact; HermiT infers category, support team and solution steps. |
+| **Cognitive Lab** | Type any problem and see the probabilities, word evidence, search path, memory recall and decision behind the answer. |
+| **Explainable AI** | Bars for P(category \| text), per-word log-likelihood evidence, entropy as uncertainty, and the utility of each action. |
+| **Roles** | Students see only their own tickets; support staff see all, change statuses and reply. |
+| **Knowledge base** | Troubleshooting guides by category with search and filters. |
+| **3D assistant** | A rigged robot (Three.js, Draco-compressed GLB) that listens, thinks, celebrates and reacts to every request. |
+| **Voice and sound** | Speak the problem in English or Arabic; synthesized interface sounds with a mute switch. |
 
-## How it works
+## Screenshots
 
-```
-Browser (frontend/)
-   │  fetch /api/...
-   ▼
-Flask (backend/app.py) ──► SQLite (backend/tickets.db, created on first run)
-   │
-   │  mvn exec:java
-   ▼
-Java ReasonerBridge ──► OWL API + HermiT ──► ontology/Smart_IT_Help_Desk.owl
-```
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/02-dashboard.jpg" alt="Dashboard with the assistant robot, recent tickets and system status"><p align="center"><sub><b>Dashboard</b>: assistant, recent tickets and live status</sub></p></td>
+    <td width="50%"><img src="docs/screenshots/03-create-ticket.jpg" alt="Create ticket form"><p align="center"><sub><b>New ticket</b>: the ontology picks the team</sub></p></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/04-tickets.jpg" alt="Ticket log with status counters and filters"><p align="center"><sub><b>Ticket log</b>: status counters, filters and export</sub></p></td>
+    <td><img src="docs/screenshots/05-knowledge-base.jpg" alt="Knowledge base with troubleshooting guides"><p align="center"><sub><b>Knowledge base</b>: fix it yourself</sub></p></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/06-cognitive-lab.jpg" alt="Cognitive Lab predicting Network with 99.6 percent confidence"><p align="center"><sub><b>Cognitive Lab</b>: prediction, confidence, entropy, decision</sub></p></td>
+    <td><img src="docs/screenshots/07-cognitive-explained.jpg" alt="Per-model probabilities and word evidence"><p align="center"><sub><b>Explained</b>: per-model probabilities and word evidence</sub></p></td>
+  </tr>
+</table>
 
-1. The student picks an issue type, for example *Wi-Fi or internet*. Flask maps it to an ontology class (`NetworkIssue`).
-2. Flask starts the Java program, which loads the ontology and adds the new ticket as a fact: a `SupportTicket` with a `hasIssueType` link to an individual of that issue class.
-3. HermiT checks the ontology is consistent and infers what the rules imply:
-   - the ticket's category class, such as `NetworkTicket`
-   - the department it is `assignedTo`, such as `NetworkTeam`
-   - the solution class it `suggestsSolution`, such as `NetworkSolution`
-4. The program prints the result as JSON. Flask looks up the matching troubleshooting steps, stores everything in SQLite and returns it to the browser.
-
-To change how tickets are routed, edit the ontology in Protégé. No Python change is needed.
-
-### Issue types
-
-| Issue type shown to the student | Ontology class | Inferred category | Solution |
-| --- | --- | --- | --- |
-| Wi-Fi or internet | `NetworkIssue` | `NetworkTicket` | `NetworkSolution` |
-| Laptop or hardware | `HardwareIssue` | `HardwareTicket` | `HardwareSolution` |
-| Software or installation | `SoftwareIssue` | `SoftwareTicket` | `SoftwareSolution` |
-| Account or password | `AccountIssue` | `AccountTicket` | `AccountSolution` |
-| University platform or portal | `UniversityPlatformIssue` | `PlatformTicket` | `PlatformSolution` |
-
-## Requirements
-
-| Tool | Version | Check |
-| --- | --- | --- |
-| Python | 3.9 or newer | `python --version` |
-| Java (JDK) | 8 or newer | `java -version` |
-| Maven | 3.6 or newer | `mvn -v` |
-
-The first ticket needs internet access so Maven can download OWL API and HermiT.
+<p align="center"><img src="docs/screenshots/01-sign-in.jpg" alt="Sign-in screen" width="70%"><br><sub><b>Sign in</b>. Screenshots were taken on a local copy with demo tickets.</sub></p>
 
 ## Quick start
 
-**Windows**: double-click `run.bat`.
-**macOS / Linux**: `./run.sh`
+### Requirements
 
-Both scripts create a virtual environment, install the Python packages and start the server. Then open **http://127.0.0.1:5000**.
+| Tool | Version | Check |
+| --- | --- | --- |
+| [Python](https://www.python.org/downloads/) | 3.9 or newer | `python --version` |
+| [Java JDK](https://adoptium.net/) | 8 or newer | `java -version` |
+| [Maven](https://maven.apache.org/download.cgi) | 3.6 or newer | `mvn -v` |
 
-Manual start:
+Java and Maven run the HermiT reasoner. The first ticket needs an internet connection so Maven can download OWL API and HermiT once.
+
+### 1. Get the code
 
 ```bash
+git clone https://github.com/Mohamed-233/Smart-IT-Help-Desk.git
+cd Smart-IT-Help-Desk
+```
+
+Or click **Code → Download ZIP** on this page and extract it.
+
+### 2. Run it
+
+**Windows:** double-click **`run.bat`**. &nbsp; **macOS / Linux:** `./run.sh`
+
+Both create a virtual environment, install the Python packages and start the server. Then open <http://127.0.0.1:5000>.
+
+<details>
+<summary><b>Run it by hand</b></summary>
+
+```bash
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 cd backend
 python app.py
@@ -88,98 +110,133 @@ python app.py
 If `mvn -v` does not work in your terminal, point the app to Maven:
 
 ```bash
-set MAVEN_CMD=C:\path\to\apache-maven\bin\mvn.cmd         # Windows cmd
-$env:MAVEN_CMD = "C:\path\to\apache-maven\bin\mvn.cmd"    # PowerShell
-export MAVEN_CMD=/path/to/apache-maven/bin/mvn            # macOS, Linux
+set MAVEN_CMD=C:\path\to\apache-maven\bin\mvn.cmd        # Windows cmd
+$env:MAVEN_CMD = "C:\path\to\apache-maven\bin\mvn.cmd"   # PowerShell
+export MAVEN_CMD=/path/to/apache-maven/bin/mvn           # macOS, Linux
 ```
 
-The first ticket is slow because Maven downloads libraries and compiles the reasoner once. Later tickets take a few seconds each.
+</details>
 
-## Accounts
+### 3. Sign in
 
-- **Students** create an account on the sign-in screen (name, email, password of at least 6 characters).
-- **Support admin**: on the first run the terminal prints the admin email and a random password. It is shown once, so write it down. To choose your own, set `ADMIN_PASSWORD` (and optionally `ADMIN_EMAIL`) before the first run.
+- **Students:** click **Create one** on the sign-in screen.
+- **Support staff:** on the first run the terminal prints the admin email and a random password, **once**. Write it down, or choose your own by setting `ADMIN_PASSWORD` (and optionally `ADMIN_EMAIL`) before the first run.
 
-| Role | Can do |
-| --- | --- |
-| Student | Create tickets, see own tickets, comment, re-run classification, close or delete own tickets |
-| Support | Everything a student can do, on all tickets, plus setting any status (including `Open` and `In Progress`) |
+The first ticket takes longer because Maven compiles the reasoner; later tickets take a few seconds.
 
-## Configuration
+### Settings
 
 | Variable | Purpose | Default |
 | --- | --- | --- |
-| `MAVEN_CMD` | Full path of Maven | found on `PATH` |
-| `ADMIN_EMAIL` | First admin email | `admin@university.edu` |
-| `ADMIN_PASSWORD` | First admin password | random, printed once |
+| `MAVEN_CMD` | full path of Maven | found on `PATH` |
+| `ADMIN_EMAIL` | first admin email | `admin@university.edu` |
+| `ADMIN_PASSWORD` | first admin password | random, printed once |
 | `FLASK_DEBUG` | `1` turns on Flask debug mode | `0` |
 
-## Project structure
+## How it works
 
+```mermaid
+flowchart LR
+  U[Student / Admin<br/>Browser SPA] -->|REST + session| F[Flask API]
+  F --> DB[(SQLite<br/>tickets, users)]
+  F -->|selected issue type| R[ReasonerBridge<br/>OWL + HermiT]
+  F -->|ticket text| C
+  subgraph C[Cognitive layer - Python / NumPy]
+    T[Tokenizer + TF-IDF<br/>attention] --> NB[Naive Bayes<br/>from scratch]
+    T --> KNN[kNN cosine / euclidean<br/>from scratch]
+    NB --> E[Ensemble + confidence]
+    KNN --> E
+    E --> G[BFS / DFS over<br/>troubleshooting graph]
+    E --> M[ACT-R memory<br/>article recall]
+    E --> D[Expected-utility<br/>decision]
+  end
+  DS[(tickets_dataset.csv<br/>312 tickets)] --> C
+  C -->|probabilities, math, paths, activations| X[Explanation JSON]
+  X --> U
+  R -->|category, team, solution| F
 ```
-Smart_IT_Help_Desk/
-├── backend/
-│   └── app.py              Flask API, SQLite, calls the reasoner
-├── frontend/
-│   ├── index.html
-│   ├── style.css
-│   └── script.js           single-page UI and the built-in knowledge base articles
-├── ontology/
-│   └── Smart_IT_Help_Desk.owl   Protégé ontology (classes, rules, sample data)
-├── reasoner/
-│   ├── pom.xml             Maven project (OWL API 5.1.20, HermiT 1.4.3)
-│   └── src/main/java/ReasonerBridge.java
-├── requirements.txt
-├── run.bat                 Windows launcher
-└── run.sh                  macOS / Linux launcher
+
+### 1. Symbolic layer: ontology + HermiT
+
+- `ontology/Smart_IT_Help_Desk.owl` holds the classes, properties and rules. Open it in Protégé to edit them.
+- `reasoner/` is a small Java program (OWL API + HermiT). For every new ticket Flask starts it through Maven; it adds the ticket as an individual, runs HermiT and prints the inferred category, team and solution steps as JSON.
+- Flask stores the result in SQLite. If the reasoner is unavailable the ticket is still saved, and **Classify with the reasoner** can be pressed later.
+
+### 2. Cognitive layer (AI311)
+
+| Step | Technique | File |
+| --- | --- | --- |
+| Attention | tokenizer + tf-idf weights the important words | `text.py` |
+| Probability | Multinomial Naive Bayes with Laplace smoothing | `classifiers.py` |
+| Distance | kNN with cosine and euclidean distance | `classifiers.py` |
+| Confidence | ensemble of both models, entropy as uncertainty | `engine.py` |
+| Search | BFS and DFS over a troubleshooting graph | `graph.py` |
+| Memory | ACT-R base-level activation to recall guides | `memory.py` |
+| Decision | expected utility: auto-route, ask, or escalate | `decision.py` |
+
+All algorithms are written from scratch on top of NumPy, with no scikit-learn.
+
+## Results
+
+Evaluated on 312 synthetic tickets across 5 categories (252 train / 60 test, stratified), plus 5-fold cross-validation and 12 unseen hand-written tickets. Reproduce with `python -m cognitive.evaluate` from `backend/`.
+
+| Model | Accuracy | Macro F1 | 5-fold CV | Unseen tickets | ms / ticket |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| **Naive Bayes** | **98.3 %** | **0.983** | 98.1 % ± 1.2 | 100 % | 0.02 |
+| kNN (cosine) | 96.7 % | 0.967 | 97.4 % ± 1.6 | 100 % | 0.04 |
+| kNN (euclidean) | 95.0 % | 0.951 | 97.1 % ± 1.6 | 100 % | 0.11 |
+| Ensemble NB + kNN | 96.7 % | 0.967 | 97.8 % | 100 % | 0.07 |
+
+The full technical report and the presentation are in [`docs/`](docs/).
+
+## Tests
+
+```bash
+python -m pytest -q tests     # 15 tests for the cognitive layer
 ```
+
+They run on every push in [GitHub Actions](https://github.com/Mohamed-233/Smart-IT-Help-Desk/actions/workflows/tests.yml).
 
 ## API
 
-All endpoints except `/api/me`, `/api/register`, `/api/login`, `/api/logout` and `/api/articles` require a signed-in session.
-
-| Method | Endpoint | Purpose |
+| Method | Path | Purpose |
 | --- | --- | --- |
-| `POST` | `/api/register` | Create a student account |
-| `POST` | `/api/login` | Sign in (limited to 8 failed attempts per 5 minutes) |
-| `POST` | `/api/logout` | Sign out |
-| `GET` | `/api/me` | Current user, or `null` |
-| `GET` | `/api/tickets` | List tickets (own, or all for support) |
-| `POST` | `/api/tickets` | Create a ticket and classify it |
-| `PATCH` | `/api/tickets/<id>` | Change status |
-| `DELETE` | `/api/tickets/<id>` | Delete a ticket |
-| `POST` | `/api/tickets/<id>/comments` | Add a comment |
-| `POST` | `/api/tickets/<id>/classify` | Run the reasoner again on a ticket |
-| `POST` | `/api/tickets/clear` | Delete all visible tickets with the given statuses |
-| `GET` | `/api/articles` | Knowledge base articles |
+| `POST` | `/api/register`, `/api/login`, `/api/logout` | accounts |
+| `GET` | `/api/me` | current user |
+| `GET` `POST` | `/api/tickets` | list / create (create runs the reasoner) |
+| `PATCH` `DELETE` | `/api/tickets/<id>` | update status / delete |
+| `POST` | `/api/tickets/<id>/comments` | reply |
+| `POST` | `/api/tickets/<id>/classify` | run the reasoner again |
+| `GET` | `/api/articles`, `/api/ontology/issues` | knowledge base, issue list from the ontology |
+| `POST` | `/api/cognitive/analyze` | full explained analysis of a text |
+| `GET` | `/api/cognitive/evaluation` | evaluation metrics |
 
-Example:
+## Project structure
 
-```bash
-curl -X POST http://127.0.0.1:5000/api/tickets \
-  -H "Content-Type: application/json" -b cookies.txt \
-  -d '{"title":"No Wi-Fi in the library","description":"Cannot connect since this morning","issueType":"Wi-Fi or internet","priority":"High"}'
+```text
+Smart-IT-Help-Desk/
+├── backend/
+│   ├── app.py              Flask API, SQLite, calls the reasoner
+│   ├── cognitive/          NB, kNN, tf-idf, BFS/DFS, ACT-R memory, decision
+│   └── data/               312-ticket dataset
+├── frontend/               SPA: index.html, script.js, robot3d.js, styles, 3D assets
+├── ontology/               Smart_IT_Help_Desk.owl (Protégé)
+├── reasoner/               Java + Maven project (OWL API + HermiT)
+├── docs/                   architecture, figures, technical report, presentation
+├── results/evaluation.json metrics
+├── tests/                  pytest suite
+└── run.bat · run.sh        one-command start
 ```
-
-Priorities are `Low`, `Medium`, `High` and `Critical`.
 
 ## Troubleshooting
 
-**A ticket was saved without a category.** The reasoner failed: Maven not found, no internet on the first run, or no Java. The ticket is kept and the message says why. Fix the cause, open the ticket and press **Classify with the reasoner**.
+| Problem | Fix |
+| --- | --- |
+| Ticket saved without a category | Java or Maven is missing, or there was no internet on the first run. Fix it, open the ticket and press **Classify with the reasoner**. |
+| `mvn` is not recognised | Install Maven or set `MAVEN_CMD` to its full path. |
+| Port 5000 is busy | Stop the other program using it, then start again. |
+| Lost the admin password | Delete `backend/tickets.db` to start fresh, or set `ADMIN_PASSWORD` before the first run. |
 
-**"Maven was not found."** Install Maven and add it to `PATH`, or set `MAVEN_CMD`.
+## License
 
-**The first ticket times out.** The first run downloads dependencies. Run `mvn -q compile` once inside `reasoner/` and try again.
-
-**Lost the admin password.** Delete `backend/tickets.db` (this removes all tickets and users) and start again, or set `ADMIN_PASSWORD` before that first run.
-
-## Known limits
-
-- The category comes from the issue type the student picks, not from the text of the report.
-- The knowledge base articles live in `frontend/script.js`; `/api/articles` returns an empty list and the frontend falls back to the built-in ones.
-- The server listens on `127.0.0.1` only and uses Flask's development server. Put it behind a production WSGI server before exposing it to a network.
-- Each ticket starts a new Maven and JVM process, which is why classification takes a few seconds.
-
-## Built with
-
-Python · Flask · SQLite · Java · Maven · OWL API · HermiT · Protégé · HTML, CSS and vanilla JavaScript
+[MIT](LICENSE) © Mohamed Ahmed Fawzy
